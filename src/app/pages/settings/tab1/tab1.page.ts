@@ -3,7 +3,8 @@ import { TranslateService } from '@ngx-translate/core';
 import { AlertService } from 'src/app/services/alert.service';
 import { SqlliteManagerService } from 'src/app/services/sqllite-manager.service';
 import { ListSettingsComponent } from './components/list-settings/list-settings.component';
-import { IonRouterOutlet, NavController } from '@ionic/angular';
+import { IonRouterOutlet, ModalController, NavController } from '@ionic/angular';
+import { AboutModalComponent } from 'src/app/shared/about-modal/about-modal.component';
 import { Configuration } from 'src/app/models/configuration';
 
 @Component({
@@ -25,6 +26,7 @@ export class Tab1Page {
     private translateService: TranslateService,
     private alertService: AlertService,
     private navController: NavController,
+    private modalController: ModalController,
   ) { }
 
   loadConfiguration() {
@@ -86,6 +88,13 @@ export class Tab1Page {
         this.translateService.instant('label.error.message.edit.configuration')
       );
     });
+  }
+
+  async openAbout() {
+    const modal = await this.modalController.create({
+      component: AboutModalComponent,
+    });
+    await modal.present();
   }
 
   private normalizeConfig(config: Configuration): Configuration {

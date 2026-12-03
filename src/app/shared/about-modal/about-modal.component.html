@@ -1,0 +1,48 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-title>{{'label.about' | translate}}</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="close()">{{'label.close' | translate}}</ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  <div class="about-hero">
+    <img src="assets/icons/icon-192.webp" alt="{{appName}}" class="about-logo" />
+    <h1>{{appName}}</h1>
+    <p class="about-description">{{'label.about.description' | translate}}</p>
+  </div>
+
+  <ion-list lines="full" class="about-details">
+    <ion-item>
+      <ion-icon slot="start" name="pricetag-outline"></ion-icon>
+      <ion-label>{{'label.about.version' | translate}}</ion-label>
+      <ion-note slot="end">v{{version.version}}</ion-note>
+    </ion-item>
+    <ion-item *ngIf="version.showBuildDetails">
+      <ion-icon slot="start" name="calendar-outline"></ion-icon>
+      <ion-label>{{'label.about.buildDate' | translate}}</ion-label>
+      <ion-note slot="end">{{version.buildDate | date:'dd/MM/yyyy HH:mm'}}</ion-note>
+    </ion-item>
+    <ion-item *ngIf="version.showBuildDetails" [button]="!!commitUrl" [detail]="false" (click)="commitUrl && openLink(commitUrl)">
+      <ion-icon slot="start" name="git-commit-outline"></ion-icon>
+      <ion-label>{{'label.about.commit' | translate}}</ion-label>
+      <ion-note slot="end" class="about-commit">{{version.commit}}</ion-note>
+    </ion-item>
+  </ion-list>
+
+  <div class="about-author">
+    <p class="about-developed-by">{{'label.about.developedBy' | translate}}</p>
+    <h2>{{author.name}}</h2>
+
+    <ion-button expand="block" class="about-button" (click)="openLink(author.linkedinUrl)">
+      <ion-icon slot="start" name="logo-linkedin"></ion-icon>
+      {{'label.about.linkedin' | translate}}
+    </ion-button>
+    <ion-button expand="block" class="about-button" (click)="openLink(author.repositoryUrl)">
+      <ion-icon slot="start" name="logo-github"></ion-icon>
+      {{'label.about.github' | translate}}
+    </ion-button>
+  </div>
+</ion-content>

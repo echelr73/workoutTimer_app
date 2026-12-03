@@ -1,0 +1,74 @@
+name: Bump version on merge to master
+
+# Cada vez que se mergea algo en master, sube la versión del package.json,
+# crea el commit "chore(release): vX.Y.Z" y el tag vX.Y.Z.
+#
+# Qué parte de la versión se incrementa:
+#   - major (X.0.0): si el título del PR o el mensaje del commit contiene "#major"
+#   - minor (x.Y.0): si la rama mergeada empieza con "feature/" o "features/",
+#                    o si el título/mensaje contiene "#minor"
+#   - patch (x.y.Z): en cualquier otro caso (fix/, hotfix/, cambios chicos, etc.)
+
+on:
+  push:
+    branches:
+      - master
+
+permissions:
+  contents: write
+  pull-requests: read
+
+concurrency:
+  group: version-bump
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    # Evita que el propio commit de versión dispare otro bump.
+    if: ${{ github.actor != 'github-actions[bot]' && !startsWith(github.event.head_commit.message, 'chore(release):') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Decidir tipo de versión
+        id: bump
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          # Busca el PR asociado al commit (sirve para merge, squash y rebase).
+          PR_JSON=$(gh api "repos/${{ github.repository }}/commits/${{ github.sha }}/pulls" \
+            --jq '[.[] | select(.merged_at != null)][0] // {} | {branch: .head.ref, title: .title}' 2>/dev/null || echo '{}')
+          BRANCH=$(echo "$PR_JSON" | jq -r '.branch // empty')
+          TITLE=$(echo "$PR_JSON" | jq -r '.title // empty')
+
+          # Si no hubo PR (merge local + push), toma la rama del mensaje del merge.
+          if [ -z "$BRANCH" ]; then
+            BRANCH=$(echo "$COMMIT_MESSAGE" | head -n1 \
+              | sed -n -E "s/^Merge branch '([^']+)'.*/\1/p; s/^Merge pull request #[0-9]+ from [^/]+\/(.+)$/\1/p")
+          fi
+
+          TEXT="$TITLE $COMMIT_MESSAGE"
+          if echo "$TEXT" | grep -qi '#major'; then
+            TYPE=major
+          elif echo "$TEXT" | grep -qi '#minor' || echo "$BRANCH" | grep -qE '^features?/'; then
+            TYPE=minor
+          else
+            TYPE=patch
+          fi
+
+          echo "Rama: ${BRANCH:-desconocida} -> bump $TYPE"
+          echo "type=$TYPE" >> "$GITHUB_OUTPUT"
+
+      - name: Subir versión, commitear y crear tag
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          npm version ${{ steps.bump.outputs.type }} -m "chore(release): v%s"
+          git push origin HEAD:master --follow-tags
