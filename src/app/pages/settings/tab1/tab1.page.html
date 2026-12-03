@@ -14,3 +14,14 @@
 <ion-content [fullscreen]="true">
   <app-list-settings></app-list-settings>
 </ion-content>
+
+<ion-footer class="ion-no-border">
+  <ion-toolbar>
+    <div class="about-footer">
+      <ion-button expand="block" fill="outline" class="about-button" (click)="openAbout()">
+        <ion-icon slot="start" name="information-circle-outline"></ion-icon>
+        {{'label.about' | translate}}
+      </ion-button>
+    </div>
+  </ion-toolbar>
+</ion-footer>

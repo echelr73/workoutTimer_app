@@ -17,6 +17,9 @@ log.txt
 /.versions
 /coverage
 
+# Version generada en cada build (scripts/generate-version.js)
+/src/environments/version.ts
+
 # Ionic
 /.ionic
 /www

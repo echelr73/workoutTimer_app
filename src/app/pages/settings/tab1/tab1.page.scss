@@ -1,0 +1,21 @@
+.about-footer {
+  padding: 8px 16px;
+}
+
+// Botón "Acerca de": separado de la tarjeta de configuración y con borde,
+// para que se distinga de las opciones que se pueden modificar.
+.about-button {
+  --background: transparent;
+  --background-hover: rgba(10, 132, 255, 0.12);
+  --background-activated: rgba(10, 132, 255, 0.2);
+  --border-color: var(--button-primary);
+  --border-width: 2px;
+  --border-radius: 8px;
+  --color: var(--button-primary);
+  margin: 0;
+  font-weight: 600;
+
+  ion-icon {
+    color: var(--button-primary);
+  }
+}

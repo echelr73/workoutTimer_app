@@ -88,5 +88,14 @@
     "label.success.message.remove.student": "Student removed!",
     "label.total": "Total",
     "label.training": "TRAINING:",
-    "label.user": "User"
+    "label.user": "User",
+    "label.about": "About",
+    "label.about.version": "Version",
+    "label.about.buildDate": "Build",
+    "label.about.commit": "Commit",
+    "label.about.developedBy": "Developed by",
+    "label.about.description": "Interval workout timer and student progress tracker.",
+    "label.about.linkedin": "View my LinkedIn profile",
+    "label.about.github": "View the code on GitHub",
+    "label.close": "Close"
 }

@@ -1,12 +1,17 @@
 {
   "name": "manageClass_app",
-  "version": "0.0.1",
+  "version": "1.1.0",
   "author": "Ionic Framework",
   "homepage": "https://ionicframework.com/",
   "scripts": {
     "ng": "ng",
+    "version:generate": "node scripts/generate-version.js",
+    "prestart": "npm run version:generate",
     "start": "ng serve",
+    "prebuild": "npm run version:generate",
     "build": "ng build",
+    "ionic:serve:before": "npm run version:generate",
+    "ionic:build:before": "npm run version:generate",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "lint": "ng lint",
