@@ -4,10 +4,9 @@ name: Bump version on merge to master
 # crea el commit "chore(release): vX.Y.Z" y el tag vX.Y.Z.
 #
 # Qué parte de la versión se incrementa:
-#   - major (X.0.0): si el título del PR o el mensaje del commit contiene "#major"
-#   - minor (x.Y.0): si la rama mergeada empieza con "feature/" o "features/",
-#                    o si el título/mensaje contiene "#minor"
-#   - patch (x.y.Z): en cualquier otro caso (fix/, hotfix/, cambios chicos, etc.)
+#   - patch (x.y.Z): por defecto, en cada merge (1.1.0 -> 1.1.1 -> 1.1.2 ...)
+#   - minor (x.Y.0): solo si el título del PR o el mensaje del commit contiene "#minor"
+#   - major (X.0.0): solo si el título del PR o el mensaje del commit contiene "#major"
 
 on:
   push:
@@ -57,7 +56,7 @@ jobs:
           TEXT="$TITLE $COMMIT_MESSAGE"
           if echo "$TEXT" | grep -qi '#major'; then
             TYPE=major
-          elif echo "$TEXT" | grep -qi '#minor' || echo "$BRANCH" | grep -qE '^features?/'; then
+          elif echo "$TEXT" | grep -qi '#minor'; then
             TYPE=minor
           else
             TYPE=patch
