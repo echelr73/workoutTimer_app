@@ -1,7 +1,12 @@
 rules_version = '2';
 
 // Reglas de seguridad de Firestore para Training Time.
-// Los permisos por rol se hacen cumplir acá; ocultar botones en la app es solo comodidad.
+// Los permisos por rol se hacen cumplir acá; ocultar pantallas en la app es solo comodidad.
+//
+// Modelo:
+//   gyms/{gymId}   gimnasio (el id es el código que se usa al registrarse)
+//   users/{uid}    perfil: gymId, role (owner | instructor | temporary | student), approved, expiresAt
+// Un gimnasio puede tener varios dueños; el temporal es un instructor suplente con acceso hasta expiresAt.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -9,42 +14,63 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function myProfile() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    function myProfilePath() {
+      return /databases/$(database)/documents/users/$(request.auth.uid);
     }
 
-    function isOwner() {
+    function myProfile() {
+      return get(myProfilePath()).data;
+    }
+
+    // Dueño aprobado del gimnasio indicado.
+    function isOwnerOf(gymId) {
       return signedIn()
-        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && exists(myProfilePath())
+        && myProfile().approved == true
         && myProfile().role == 'owner'
-        && myProfile().approved == true;
+        && myProfile().gymId == gymId;
+    }
+
+    match /gyms/{gymId} {
+      // Se puede consultar un gimnasio por su código (para registrarse), pero no listarlos.
+      allow get: if signedIn();
+      allow list: if false;
+      // Los gimnasios se crean desde la consola por ahora.
+      allow update: if isOwnerOf(gymId);
+      allow create, delete: if false;
     }
 
     match /users/{uid} {
-      // Cada usuario lee su perfil; el dueño lee todos.
-      allow read: if signedIn() && (request.auth.uid == uid || isOwner());
+      // Cada usuario lee su perfil; los dueños leen los perfiles de su gimnasio.
+      allow get: if signedIn() && (request.auth.uid == uid || isOwnerOf(resource.data.gymId));
+      allow list: if signedIn() && isOwnerOf(resource.data.gymId);
 
-      // Al registrarse, el perfil solo puede crearse como alumno pendiente de aprobación.
+      // Al registrarse, el perfil solo puede crearse como alumno pendiente de un gimnasio existente.
       allow create: if signedIn()
         && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['email', 'name', 'role', 'approved', 'expiresAt', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['email', 'name', 'gymId', 'role', 'approved', 'expiresAt', 'createdAt'])
         && request.resource.data.email == request.auth.token.email
         && request.resource.data.name is string
+        && request.resource.data.gymId is string
+        && exists(/databases/$(database)/documents/gyms/$(request.resource.data.gymId))
         && request.resource.data.role == 'student'
         && request.resource.data.approved == false
         && request.resource.data.expiresAt == null;
 
-      // El dueño cambia roles, aprobación y vencimiento; cada usuario solo puede cambiar su nombre.
-      allow update: if isOwner()
+      // Los dueños cambian rol, aprobación y vencimiento de los usuarios de su gimnasio,
+      // sin moverlos a otro gimnasio. Cada usuario solo puede cambiar su nombre.
+      allow update: if (isOwnerOf(resource.data.gymId)
+          && request.resource.data.gymId == resource.data.gymId
+          && request.resource.data.role in ['owner', 'instructor', 'temporary', 'student'])
         || (signedIn()
           && request.auth.uid == uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
           && request.resource.data.name is string);
 
-      allow delete: if isOwner();
+      allow delete: if isOwnerOf(resource.data.gymId);
     }
 
-    // Todo lo demás queda cerrado hasta que se migre a Firestore.
+    // Todo lo demás queda cerrado hasta que se migre a Firestore (alumnos y progreso, etapa 2).
     match /{document=**} {
       allow read, write: if false;
     }

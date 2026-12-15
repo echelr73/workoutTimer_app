@@ -2,7 +2,7 @@ import { Component } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { NavController } from '@ionic/angular';
 import { TranslateService } from '@ngx-translate/core';
-import { accountStatus, AccountStatus, UserProfile } from 'src/app/models/user-profile';
+import { accountStatus, AccountStatus, hasAnyRole, STAFF_ROLES, UserProfile } from 'src/app/models/user-profile';
 import { AlertService } from 'src/app/services/alert.service';
 import { AuthService } from 'src/app/services/auth.service';
 
@@ -16,6 +16,7 @@ const KNOWN_ERRORS = [
   'auth/weak-password',
   'auth/too-many-requests',
   'auth/network-request-failed',
+  'app/gym-not-found',
 ];
 
 @Component({
@@ -30,11 +31,13 @@ export class LoginPage {
   public name = '';
   public email = '';
   public password = '';
+  public gymCode = '';
   public loading = false;
   public errorKey: string | null = null;
-  public denied = false;
 
   public readonly profile$ = this.authService.profile$;
+  /** Solo quien puede entrar a las tabs tiene a dónde volver desde esta página. */
+  public readonly canGoBack$ = this.authService.hasAnyRole$(STAFF_ROLES);
 
   private returnUrl = '/tabs/tab2';
 
@@ -50,7 +53,6 @@ export class LoginPage {
   ionViewWillEnter() {
     const params = this.route.snapshot.queryParamMap;
     this.returnUrl = params.get('returnUrl') || '/tabs/tab2';
-    this.denied = params.get('denied') === '1';
     this.errorKey = null;
     this.password = '';
   }
@@ -72,7 +74,7 @@ export class LoginPage {
         await this.authService.login(this.email, this.password);
         await this.goBackAfterLogin();
       } else if (this.mode === 'register') {
-        await this.authService.register(this.name, this.email, this.password);
+        await this.authService.register(this.name, this.email, this.password, this.gymCode);
         this.alertService.alertMessage(
           this.translate.instant('label.account.register.done'),
           this.translate.instant('label.account.register.done.message')
@@ -87,7 +89,7 @@ export class LoginPage {
       }
     } catch (error: any) {
       const code = error?.code ?? '';
-      this.errorKey = KNOWN_ERRORS.includes(code) ? `label.account.error.${code.replace('auth/', '')}` : 'label.account.error.generic';
+      this.errorKey = KNOWN_ERRORS.includes(code) ? `label.account.error.${code.replace(/^(auth|app)\//, '')}` : 'label.account.error.generic';
     } finally {
       this.loading = false;
       this.password = '';
@@ -96,7 +98,6 @@ export class LoginPage {
 
   async logout() {
     await this.authService.logout();
-    this.denied = false;
   }
 
   close() {
@@ -105,9 +106,9 @@ export class LoginPage {
 
   private async goBackAfterLogin() {
     const profile = await this.authService.currentProfile();
-    if (profile && accountStatus(profile) === 'active') {
+    if (profile && hasAnyRole(profile, STAFF_ROLES)) {
       this.router.navigateByUrl(this.returnUrl, { replaceUrl: true });
     }
-    // Si la cuenta está pendiente o vencida se queda en esta página y se muestra el estado.
+    // Alumnos y cuentas pendientes o vencidas se quedan en esta página, que muestra su estado.
   }
 }

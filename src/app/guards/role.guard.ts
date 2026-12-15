@@ -5,7 +5,8 @@ import { AuthService } from '../services/auth.service';
 
 /**
  * Permite entrar a la ruta solo a usuarios con alguno de los roles de `data.roles`.
- * Si no hay permiso, manda a la página de cuenta con la ruta pedida para volver después.
+ * Si no hay permiso, manda a la página de cuenta (login o estado de la cuenta)
+ * con la ruta pedida para volver después de iniciar sesión.
  */
 export const roleGuard: CanActivateFn = async (route, state) => {
   const authService = inject(AuthService);
@@ -18,6 +19,6 @@ export const roleGuard: CanActivateFn = async (route, state) => {
   }
 
   return router.createUrlTree(['/login'], {
-    queryParams: { returnUrl: state.url, denied: profile ? 1 : null },
+    queryParams: { returnUrl: state.url },
   });
 };

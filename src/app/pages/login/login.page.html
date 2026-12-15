@@ -1,6 +1,6 @@
 <ion-header [translucent]="true">
   <ion-toolbar>
-    <ion-buttons slot="start">
+    <ion-buttons slot="start" *ngIf="canGoBack$ | async">
       <ion-button (click)="close()">
         <ion-icon slot="icon-only" name="arrow-back-outline"></ion-icon>
       </ion-button>
@@ -47,7 +47,7 @@
         <ion-text class="account-message">
           <p *ngIf="status(profile) === 'pending'">{{'label.account.status.pending.message' | translate}}</p>
           <p *ngIf="status(profile) === 'expired'">{{'label.account.status.expired.message' | translate}}</p>
-          <p *ngIf="denied && status(profile) === 'active'">{{'label.account.denied' | translate}}</p>
+          <p *ngIf="status(profile) === 'active' && profile.role === 'student'">{{'label.account.student.message' | translate}}</p>
         </ion-text>
 
         <ion-button expand="block" fill="outline" class="secondary-button" (click)="logout()">
@@ -66,6 +66,11 @@
             <ion-item *ngIf="mode === 'register'">
               <ion-input [label]="'label.account.name' | translate" labelPlacement="stacked" name="name"
                 [(ngModel)]="name" required autocomplete="name"></ion-input>
+            </ion-item>
+            <ion-item *ngIf="mode === 'register'">
+              <ion-input [label]="'label.account.gym' | translate" labelPlacement="stacked" name="gymCode"
+                [(ngModel)]="gymCode" required autocapitalize="off"
+                [helperText]="'label.account.gym.help' | translate"></ion-input>
             </ion-item>
             <ion-item>
               <ion-input [label]="'label.account.email' | translate" labelPlacement="stacked" type="email" name="email"

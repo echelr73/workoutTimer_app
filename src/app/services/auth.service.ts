@@ -15,6 +15,7 @@ import {
 import {
   doc,
   Firestore,
+  getDoc,
   initializeFirestore,
   onSnapshot,
   persistentLocalCache,
@@ -82,14 +83,25 @@ export class AuthService {
     await signInWithEmailAndPassword(this.auth, email.trim(), password);
   }
 
-  /** Crea la cuenta y su perfil como alumno pendiente de aprobación. */
-  async register(name: string, email: string, password: string): Promise<void> {
+  /**
+   * Crea la cuenta y su perfil como alumno pendiente de aprobación en el gimnasio indicado.
+   * Un dueño de ese gimnasio después la aprueba y le asigna el rol.
+   */
+  async register(name: string, email: string, password: string, gymCode: string): Promise<void> {
     this.assertEnabled();
+    const gymId = gymCode.trim();
+    // Se valida antes de crear la cuenta para no dejar usuarios sin perfil.
+    const gym = gymId ? await getDoc(doc(this.db, 'gyms', gymId)) : null;
+    if (!gym?.exists()) {
+      throw { code: 'app/gym-not-found' };
+    }
+
     const credential = await createUserWithEmailAndPassword(this.auth, email.trim(), password);
     await updateProfile(credential.user, { displayName: name.trim() });
     await setDoc(doc(this.db, 'users', credential.user.uid), {
       email: credential.user.email,
       name: name.trim(),
+      gymId,
       role: 'student',
       approved: false,
       expiresAt: null,
@@ -125,6 +137,7 @@ export class AuthService {
           uid: user.uid,
           email: data?.['email'] ?? user.email ?? '',
           name: data?.['name'] ?? user.displayName ?? '',
+          gymId: data?.['gymId'] ?? null,
           role: data?.['role'] ?? 'student',
           // Sin documento de perfil (por ejemplo, justo al registrarse) la cuenta queda pendiente.
           approved: data?.['approved'] === true,
@@ -138,6 +151,7 @@ export class AuthService {
           uid: user.uid,
           email: user.email ?? '',
           name: user.displayName ?? '',
+          gymId: null,
           role: 'student',
           approved: false,
           expiresAt: null,

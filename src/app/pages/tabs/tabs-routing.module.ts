@@ -8,6 +8,9 @@ const routes: Routes = [
   {
     path: 'tabs',
     component: TabsPage,
+    // Temporizadores, configuración y progreso: solo dueños, instructores y temporales vigentes.
+    canActivate: [roleGuard],
+    data: { roles: STAFF_ROLES },
     children: [
       {
         path: 'tab1',
@@ -19,8 +22,6 @@ const routes: Routes = [
       },
       {
         path: 'tab3',
-        canActivate: [roleGuard],
-        data: { roles: STAFF_ROLES },
         loadChildren: () => import('../progressTable/tab3/tab3.module').then(m => m.Tab3PageModule)
       },
       {
