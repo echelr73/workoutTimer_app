@@ -1,0 +1,53 @@
+.account-container {
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+.account-card {
+  border-radius: 8px;
+  margin-bottom: 16px;
+  background: var(--card-background);
+
+  ion-item {
+    --background: var(--card-background);
+    --color: var(--text-primary);
+    --border-color: var(--border-color);
+  }
+
+  ion-icon {
+    color: var(--button-primary);
+  }
+
+  ion-note,
+  p {
+    color: var(--text-secondary);
+  }
+}
+
+.account-message p {
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.account-error p {
+  text-align: center;
+  margin: 0 0 12px;
+}
+
+.account-links {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 8px;
+
+  ion-button {
+    --color: var(--button-primary);
+  }
+}
+
+.secondary-button {
+  --background: transparent;
+  --border-color: var(--button-primary);
+  --color: var(--button-primary);
+  margin-top: 8px;
+}

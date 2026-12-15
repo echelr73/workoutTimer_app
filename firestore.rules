@@ -1,0 +1,52 @@
+rules_version = '2';
+
+// Reglas de seguridad de Firestore para Training Time.
+// Los permisos por rol se hacen cumplir acá; ocultar botones en la app es solo comodidad.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function myProfile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isOwner() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && myProfile().role == 'owner'
+        && myProfile().approved == true;
+    }
+
+    match /users/{uid} {
+      // Cada usuario lee su perfil; el dueño lee todos.
+      allow read: if signedIn() && (request.auth.uid == uid || isOwner());
+
+      // Al registrarse, el perfil solo puede crearse como alumno pendiente de aprobación.
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['email', 'name', 'role', 'approved', 'expiresAt', 'createdAt'])
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.name is string
+        && request.resource.data.role == 'student'
+        && request.resource.data.approved == false
+        && request.resource.data.expiresAt == null;
+
+      // El dueño cambia roles, aprobación y vencimiento; cada usuario solo puede cambiar su nombre.
+      allow update: if isOwner()
+        || (signedIn()
+          && request.auth.uid == uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
+          && request.resource.data.name is string);
+
+      allow delete: if isOwner();
+    }
+
+    // Todo lo demás queda cerrado hasta que se migre a Firestore.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

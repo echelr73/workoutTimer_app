@@ -1,6 +1,8 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 import { TabsPage } from './tabs.page';
+import { roleGuard } from 'src/app/guards/role.guard';
+import { STAFF_ROLES } from 'src/app/models/user-profile';
 
 const routes: Routes = [
   {
@@ -17,6 +19,8 @@ const routes: Routes = [
       },
       {
         path: 'tab3',
+        canActivate: [roleGuard],
+        data: { roles: STAFF_ROLES },
         loadChildren: () => import('../progressTable/tab3/tab3.module').then(m => m.Tab3PageModule)
       },
       {

@@ -18,6 +18,10 @@
 <ion-footer class="ion-no-border">
   <ion-toolbar>
     <div class="about-footer">
+      <ion-button expand="block" fill="outline" class="about-button account-button" routerLink="/login">
+        <ion-icon slot="start" name="person-circle-outline"></ion-icon>
+        {{ (profile$ | async)?.name || ('label.account.login' | translate) }}
+      </ion-button>
       <ion-button expand="block" fill="outline" class="about-button" (click)="openAbout()">
         <ion-icon slot="start" name="information-circle-outline"></ion-icon>
         {{'label.about' | translate}}

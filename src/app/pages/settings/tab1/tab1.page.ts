@@ -6,6 +6,7 @@ import { ListSettingsComponent } from './components/list-settings/list-settings.
 import { IonRouterOutlet, ModalController, NavController } from '@ionic/angular';
 import { AboutModalComponent } from 'src/app/shared/about-modal/about-modal.component';
 import { Configuration } from 'src/app/models/configuration';
+import { AuthService } from 'src/app/services/auth.service';
 
 @Component({
   selector: 'app-tab1',
@@ -19,6 +20,7 @@ export class Tab1Page {
 
   private initialConfiguration: Configuration;
   public hasUnsavedChanges: boolean = false;
+  public readonly profile$ = this.authService.profile$;
 
 
   constructor(
@@ -27,6 +29,7 @@ export class Tab1Page {
     private alertService: AlertService,
     private navController: NavController,
     private modalController: ModalController,
+    private authService: AuthService,
   ) { }
 
   loadConfiguration() {

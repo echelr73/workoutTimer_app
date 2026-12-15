@@ -1,0 +1,107 @@
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-button (click)="close()">
+        <ion-icon slot="icon-only" name="arrow-back-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+    <ion-title>{{'label.account' | translate}}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  <div class="account-container">
+
+    <ion-text *ngIf="!authService.enabled" class="account-message">
+      <p>{{'label.account.disabled' | translate}}</p>
+    </ion-text>
+
+    <ng-container *ngIf="authService.enabled">
+      <ng-container *ngIf="profile$ | async as profile; else loginForm">
+        <!-- Usuario logueado: datos de la cuenta -->
+        <ion-list lines="full" class="account-card">
+          <ion-item>
+            <ion-icon slot="start" name="person-circle-outline"></ion-icon>
+            <ion-label>
+              <h2>{{profile.name}}</h2>
+              <p>{{profile.email}}</p>
+            </ion-label>
+          </ion-item>
+          <ion-item>
+            <ion-icon slot="start" name="ribbon-outline"></ion-icon>
+            <ion-label>{{'label.account.role' | translate}}</ion-label>
+            <ion-note slot="end">{{'label.role.' + profile.role | translate}}</ion-note>
+          </ion-item>
+          <ion-item>
+            <ion-icon slot="start" name="shield-checkmark-outline"></ion-icon>
+            <ion-label>{{'label.account.status' | translate}}</ion-label>
+            <ion-note slot="end">{{'label.account.status.' + status(profile) | translate}}</ion-note>
+          </ion-item>
+          <ion-item *ngIf="profile.role === 'temporary' && profile.expiresAt">
+            <ion-icon slot="start" name="calendar-outline"></ion-icon>
+            <ion-label>{{'label.account.expires' | translate}}</ion-label>
+            <ion-note slot="end">{{profile.expiresAt | date:'dd/MM/yyyy'}}</ion-note>
+          </ion-item>
+        </ion-list>
+
+        <ion-text class="account-message">
+          <p *ngIf="status(profile) === 'pending'">{{'label.account.status.pending.message' | translate}}</p>
+          <p *ngIf="status(profile) === 'expired'">{{'label.account.status.expired.message' | translate}}</p>
+          <p *ngIf="denied && status(profile) === 'active'">{{'label.account.denied' | translate}}</p>
+        </ion-text>
+
+        <ion-button expand="block" fill="outline" class="secondary-button" (click)="logout()">
+          <ion-icon slot="start" name="log-out-outline"></ion-icon>
+          {{'label.account.logout' | translate}}
+        </ion-button>
+      </ng-container>
+
+      <ng-template #loginForm>
+        <ion-text class="account-message" *ngIf="mode === 'login'">
+          <p>{{'label.account.login.message' | translate}}</p>
+        </ion-text>
+
+        <form #form="ngForm" (ngSubmit)="submit()">
+          <ion-list lines="full" class="account-card">
+            <ion-item *ngIf="mode === 'register'">
+              <ion-input [label]="'label.account.name' | translate" labelPlacement="stacked" name="name"
+                [(ngModel)]="name" required autocomplete="name"></ion-input>
+            </ion-item>
+            <ion-item>
+              <ion-input [label]="'label.account.email' | translate" labelPlacement="stacked" type="email" name="email"
+                [(ngModel)]="email" required email autocomplete="email"></ion-input>
+            </ion-item>
+            <ion-item *ngIf="mode !== 'reset'">
+              <ion-input [label]="'label.account.password' | translate" labelPlacement="stacked" type="password"
+                name="password" [(ngModel)]="password" required minlength="6"
+                [autocomplete]="mode === 'register' ? 'new-password' : 'current-password'">
+                <ion-input-password-toggle slot="end"></ion-input-password-toggle>
+              </ion-input>
+            </ion-item>
+          </ion-list>
+
+          <ion-text color="danger" *ngIf="errorKey" class="account-error">
+            <p>{{errorKey | translate}}</p>
+          </ion-text>
+
+          <ion-button expand="block" type="submit" [disabled]="form.invalid || loading">
+            <ion-spinner *ngIf="loading" name="crescent" slot="start"></ion-spinner>
+            {{'label.account.' + mode | translate}}
+          </ion-button>
+        </form>
+
+        <div class="account-links">
+          <ion-button fill="clear" size="small" *ngIf="mode !== 'login'" (click)="setMode('login')">
+            {{'label.account.goto.login' | translate}}
+          </ion-button>
+          <ion-button fill="clear" size="small" *ngIf="mode === 'login'" (click)="setMode('register')">
+            {{'label.account.goto.register' | translate}}
+          </ion-button>
+          <ion-button fill="clear" size="small" *ngIf="mode === 'login'" (click)="setMode('reset')">
+            {{'label.account.goto.reset' | translate}}
+          </ion-button>
+        </div>
+      </ng-template>
+    </ng-container>
+  </div>
+</ion-content>
