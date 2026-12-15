@@ -1,0 +1,178 @@
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-buttons slot="start" *ngIf="isStaff">
+      <ion-button (click)="close()">
+        <ion-icon slot="icon-only" name="arrow-back-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+    <ion-title>{{'label.account' | translate}}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  <div class="account-container">
+    <div class="account-hero">
+      <img src="assets/icons/icon-192.webp" alt="Training Time" />
+      <h1>Training Time</h1>
+    </div>
+
+    <ion-text *ngIf="!authService.enabled" class="account-message">
+      <p>{{'label.account.disabled' | translate}}</p>
+    </ion-text>
+
+    <ng-container *ngIf="authService.enabled && state" [ngSwitch]="state.status">
+
+      <!-- Sin sesión: iniciar sesión, crear cuenta o recuperar contraseña -->
+      <ng-container *ngSwitchCase="'signedOut'">
+        <ion-text class="account-message">
+          <p *ngIf="mode === 'login'">{{'label.account.login.message' | translate}}</p>
+          <p *ngIf="mode === 'register'">{{'label.account.register.message' | translate}}</p>
+        </ion-text>
+
+        <form #credentials="ngForm" (ngSubmit)="submitCredentials()">
+          <ion-list lines="full" class="account-card">
+            <ion-item>
+              <ion-input [label]="'label.account.email' | translate" labelPlacement="stacked" type="email" name="email"
+                [(ngModel)]="email" required email autocomplete="email"></ion-input>
+            </ion-item>
+            <ion-item *ngIf="mode !== 'reset'">
+              <ion-input [label]="'label.account.password' | translate" labelPlacement="stacked" type="password"
+                name="password" [(ngModel)]="password" required minlength="6"
+                [autocomplete]="mode === 'register' ? 'new-password' : 'current-password'">
+                <ion-input-password-toggle slot="end"></ion-input-password-toggle>
+              </ion-input>
+            </ion-item>
+          </ion-list>
+
+          <ion-text color="danger" *ngIf="errorKey" class="account-error"><p>{{errorKey | translate}}</p></ion-text>
+
+          <ion-button expand="block" type="submit" class="primary-button" [disabled]="credentials.invalid || loading">
+            <ion-spinner *ngIf="loading" name="crescent" slot="start"></ion-spinner>
+            {{'label.account.' + mode | translate}}
+          </ion-button>
+        </form>
+
+        <div class="account-links">
+          <ion-button fill="clear" size="small" class="text-link" *ngIf="mode !== 'login'" (click)="setMode('login')">
+            {{'label.account.goto.login' | translate}}
+          </ion-button>
+          <ion-button fill="clear" size="small" class="text-link" *ngIf="mode === 'login'" (click)="setMode('register')">
+            {{'label.account.goto.register' | translate}}
+          </ion-button>
+          <ion-button fill="clear" size="small" class="text-link" *ngIf="mode === 'login'" (click)="setMode('reset')">
+            {{'label.account.goto.reset' | translate}}
+          </ion-button>
+        </div>
+      </ng-container>
+
+      <!-- Email verificado pendiente -->
+      <ng-container *ngSwitchCase="'unverified'">
+        <ion-text class="account-message">
+          <h2>{{'label.account.verify' | translate}}</h2>
+          <p>{{'label.account.verify.message' | translate: { email: state.email } }}</p>
+        </ion-text>
+        <ion-text color="danger" *ngIf="errorKey" class="account-error"><p>{{errorKey | translate}}</p></ion-text>
+        <ion-button expand="block" class="primary-button" (click)="refreshVerification()" [disabled]="loading">
+          {{'label.account.verify.done' | translate}}
+        </ion-button>
+        <ion-button expand="block" fill="clear" class="text-link" (click)="resendVerification()" [disabled]="loading">
+          {{'label.account.verify.resend' | translate}}
+        </ion-button>
+      </ng-container>
+
+      <!-- Primer ingreso: datos personales -->
+      <ng-container *ngSwitchCase="'needsData'">
+        <ion-text class="account-message">
+          <h2>{{'label.account.data' | translate}}</h2>
+          <p>{{'label.account.data.message' | translate}}</p>
+        </ion-text>
+        <form #personal="ngForm" (ngSubmit)="savePersonalData()">
+          <ion-list lines="full" class="account-card">
+            <ion-item>
+              <ion-input [label]="'label.account.firstName' | translate" labelPlacement="stacked" name="firstName"
+                [(ngModel)]="form.firstName" required autocomplete="given-name"></ion-input>
+            </ion-item>
+            <ion-item>
+              <ion-input [label]="'label.account.lastName' | translate" labelPlacement="stacked" name="lastName"
+                [(ngModel)]="form.lastName" required autocomplete="family-name"></ion-input>
+            </ion-item>
+            <ion-item>
+              <ion-input [label]="'label.account.dni' | translate" labelPlacement="stacked" name="dni" inputmode="numeric"
+                [(ngModel)]="form.dni" required pattern="[0-9]{7,9}"></ion-input>
+            </ion-item>
+            <ng-container *ngIf="needsFullData">
+              <ion-item>
+                <ion-input [label]="'label.account.address' | translate" labelPlacement="stacked" name="address"
+                  [(ngModel)]="form.address" required autocomplete="street-address"></ion-input>
+              </ion-item>
+              <ion-item>
+                <ion-input [label]="'label.account.birthdate' | translate" labelPlacement="stacked" type="date"
+                  name="birthdate" [(ngModel)]="form.birthdate" required></ion-input>
+              </ion-item>
+            </ng-container>
+          </ion-list>
+          <ion-text color="danger" *ngIf="errorKey" class="account-error"><p>{{errorKey | translate}}</p></ion-text>
+          <ion-button expand="block" type="submit" class="primary-button" [disabled]="personal.invalid || loading">
+            {{'label.save' | translate}}
+          </ion-button>
+        </form>
+      </ng-container>
+
+      <!-- Cuenta lista, dada de baja, vencida o sin alta -->
+      <ng-container *ngSwitchDefault>
+        <ion-list lines="full" class="account-card" *ngIf="state.data as data">
+          <ion-item>
+            <ion-icon slot="start" name="person-circle-outline"></ion-icon>
+            <ion-label>
+              <h2>{{data.firstName}} {{data.lastName}}</h2>
+              <p>{{data.email}}</p>
+            </ion-label>
+          </ion-item>
+          <ion-item *ngIf="state.member as member">
+            <ion-icon slot="start" name="ribbon-outline"></ion-icon>
+            <ion-label>{{'label.account.role' | translate}}</ion-label>
+            <ion-note slot="end">{{'label.role.' + member.role | translate}}</ion-note>
+          </ion-item>
+          <ion-item>
+            <ion-icon slot="start" name="card-outline"></ion-icon>
+            <ion-label>{{'label.account.dni' | translate}}</ion-label>
+            <ion-note slot="end">{{data.dni}}</ion-note>
+          </ion-item>
+          <ion-item *ngIf="data.address">
+            <ion-icon slot="start" name="home-outline"></ion-icon>
+            <ion-label>{{'label.account.address' | translate}}</ion-label>
+            <ion-note slot="end">{{data.address}}</ion-note>
+          </ion-item>
+          <ion-item *ngIf="data.birthdate">
+            <ion-icon slot="start" name="gift-outline"></ion-icon>
+            <ion-label>{{'label.account.birthdate' | translate}}</ion-label>
+            <ion-note slot="end">{{data.birthdate | date:'dd/MM/yyyy'}}</ion-note>
+          </ion-item>
+          <ion-item *ngIf="data.joinedAt">
+            <ion-icon slot="start" name="calendar-outline"></ion-icon>
+            <ion-label>{{'label.account.joinedAt' | translate}}</ion-label>
+            <ion-note slot="end">{{data.joinedAt | date:'dd/MM/yyyy'}}</ion-note>
+          </ion-item>
+          <ion-item *ngIf="daysLeft !== null">
+            <ion-icon slot="start" name="hourglass-outline"></ion-icon>
+            <ion-label>{{'label.account.daysLeft' | translate}}</ion-label>
+            <ion-note slot="end">{{daysLeft}}</ion-note>
+          </ion-item>
+        </ion-list>
+
+        <ion-text class="account-message">
+          <p *ngIf="state.status === 'noMember'">{{'label.account.noMember.message' | translate}}</p>
+          <p *ngIf="state.status === 'inactive'">{{'label.account.inactive.message' | translate}}</p>
+          <p *ngIf="state.status === 'expired'">{{'label.account.expired.message' | translate}}</p>
+          <p *ngIf="state.status === 'ready' && state.member?.role === 'student'">{{'label.account.student.message' | translate}}</p>
+        </ion-text>
+        <p class="account-note" *ngIf="state.status === 'ready'">{{'label.account.data.readonly' | translate}}</p>
+      </ng-container>
+
+      <ion-button *ngIf="state.status !== 'signedOut'" expand="block" fill="outline" class="secondary-button" (click)="logout()">
+        <ion-icon slot="start" name="log-out-outline"></ion-icon>
+        {{'label.account.logout' | translate}}
+      </ion-button>
+    </ng-container>
+  </div>
+</ion-content>

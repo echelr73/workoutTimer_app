@@ -1,0 +1,96 @@
+rules_version = '2';
+
+// Reglas de seguridad de Firestore para Training Time.
+// Los permisos por rol se hacen cumplir acá; ocultar pantallas en la app es solo comodidad.
+//
+// Modelo:
+//   gyms/{gymId}       gimnasio (nombre, dirección). Lo crea Martin desde la consola.
+//   members/{email}    alta precargada: gymId, role (owner | instructor | temporary | student),
+//                      active (baja con flag, nunca se borra) y expiresAt (solo temporales).
+//                      Las de dueños las crea Martin desde la consola.
+//   users/{uid}        datos personales, cargados una sola vez en el primer ingreso.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // Email de la sesión, solo si está verificado (evita que alguien use un email ajeno).
+    function verifiedEmail() {
+      return signedIn() && request.auth.token.email_verified == true
+        ? request.auth.token.email.lower()
+        : null;
+    }
+
+    function myMemberPath() {
+      return /databases/$(database)/documents/members/$(verifiedEmail());
+    }
+
+    // Alta vigente del usuario: activa y, si es temporal, sin vencer.
+    function hasActiveMember() {
+      return verifiedEmail() != null
+        && exists(myMemberPath())
+        && get(myMemberPath()).data.active == true
+        && (get(myMemberPath()).data.role != 'temporary'
+          || get(myMemberPath()).data.expiresAt > request.time);
+    }
+
+    function myMember() {
+      return get(myMemberPath()).data;
+    }
+
+    function isOwnerOf(gymId) {
+      return hasActiveMember() && myMember().role == 'owner' && myMember().gymId == gymId;
+    }
+
+    match /gyms/{gymId} {
+      // Los integrantes activos ven su gimnasio. Por ahora se edita desde la consola (etapa 2: el dueño).
+      allow get: if hasActiveMember() && myMember().gymId == gymId;
+      allow list, write: if false;
+    }
+
+    match /members/{email} {
+      // Cada uno puede ver su propia alta, aunque todavía no haya verificado el email,
+      // para saber si su gimnasio lo dio de alta. Los dueños ven las de su gimnasio.
+      allow get: if signedIn() && request.auth.token.email.lower() == email
+        || isOwnerOf(resource.data.gymId);
+      allow list: if isOwnerOf(resource.data.gymId);
+      // Altas, bajas y vencimientos desde la app llegan en las etapas 2 y 3.
+      allow write: if false;
+    }
+
+    match /users/{uid} {
+      // Cada uno ve sus datos; los dueños ven los de su gimnasio.
+      allow get: if signedIn() && request.auth.uid == uid
+        || isOwnerOf(resource.data.gymId);
+      allow list: if isOwnerOf(resource.data.gymId);
+
+      // Primer ingreso: se crean una sola vez, con el email y gimnasio de su alta
+      // y la fecha de ingreso del servidor. El usuario no puede editarlos después.
+      allow create: if request.auth != null
+        && request.auth.uid == uid
+        && hasActiveMember()
+        && request.resource.data.keys().hasOnly(
+          ['email', 'gymId', 'firstName', 'lastName', 'dni', 'address', 'birthdate', 'joinedAt'])
+        && request.resource.data.email == verifiedEmail()
+        && request.resource.data.gymId == myMember().gymId
+        && request.resource.data.firstName is string && request.resource.data.firstName.size() > 0
+        && request.resource.data.lastName is string && request.resource.data.lastName.size() > 0
+        && request.resource.data.dni is string && request.resource.data.dni.matches('[0-9]{7,9}')
+        && request.resource.data.joinedAt == request.time;
+
+      // El dueño corrige datos personales de su gimnasio, sin cambiar gimnasio ni fecha de ingreso.
+      allow update: if isOwnerOf(resource.data.gymId)
+        && request.resource.data.gymId == resource.data.gymId
+        && request.resource.data.joinedAt == resource.data.joinedAt;
+
+      allow delete: if false;
+    }
+
+    // Todo lo demás queda cerrado hasta que se agregue (alumnos y progreso, etapa 3).
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

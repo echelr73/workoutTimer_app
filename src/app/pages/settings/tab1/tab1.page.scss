@@ -4,6 +4,10 @@
 
 // Botón "Acerca de": separado de la tarjeta de configuración y con borde,
 // para que se distinga de las opciones que se pueden modificar.
+.about-button.account-button {
+  margin-bottom: 8px;
+}
+
 .about-button {
   --background: transparent;
   --background-hover: rgba(10, 132, 255, 0.12);
