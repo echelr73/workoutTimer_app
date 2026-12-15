@@ -1,11 +1,16 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 import { TabsPage } from './tabs.page';
+import { roleGuard } from 'src/app/guards/role.guard';
+import { STAFF_ROLES } from 'src/app/models/user-profile';
 
 const routes: Routes = [
   {
     path: 'tabs',
     component: TabsPage,
+    // Temporizadores, configuración y progreso: solo dueños, instructores y temporales vigentes.
+    canActivate: [roleGuard],
+    data: { roles: STAFF_ROLES },
     children: [
       {
         path: 'tab1',
