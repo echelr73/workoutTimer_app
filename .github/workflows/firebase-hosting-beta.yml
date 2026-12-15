@@ -1,0 +1,27 @@
+# Despliega master en el sitio de pruebas (beta) de Firebase Hosting.
+# El sitio principal sigue saliendo solo de PWA/Release1.1 (firebase-hosting-merge.yml).
+name: Deploy master to Firebase Hosting beta site
+on:
+  push:
+    branches:
+      - master
+concurrency:
+  group: firebase-hosting-beta
+  cancel-in-progress: true
+env:
+  # ID del sitio de pruebas creado en Firebase Hosting (https://training-time-beta.web.app).
+  BETA_SITE_ID: training-time-beta
+jobs:
+  build_and_deploy_beta:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci --legacy-peer-deps && npm run build
+      # firebase.json no indica sitio (usa el principal); acá se apunta al sitio de pruebas.
+      - run: jq --arg site "$BETA_SITE_ID" '.hosting.site = $site' firebase.json > firebase.beta.json && mv firebase.beta.json firebase.json
+      - uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_TRAINING_TIME_APP }}
+          channelId: live
+          projectId: training-time-app
