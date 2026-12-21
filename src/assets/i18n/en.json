@@ -143,5 +143,6 @@
     "label.role.owner": "Owner",
     "label.role.instructor": "Instructor",
     "label.role.student": "Student",
-    "label.role.temporary": "Temporary"
+    "label.role.temporary": "Temporary",
+    "label.account.error.not-verified": "You have not verified your email yet. Open the link we sent you and tap \"I verified it\" again."
 }

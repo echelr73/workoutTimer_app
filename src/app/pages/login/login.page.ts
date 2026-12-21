@@ -18,6 +18,7 @@ const KNOWN_ERRORS = [
   'auth/too-many-requests',
   'auth/network-request-failed',
   'app/not-invited',
+  'app/not-verified',
 ];
 
 /**
@@ -112,7 +113,13 @@ export class LoginPage {
   }
 
   async refreshVerification() {
-    await this.run(() => this.authService.refreshVerification());
+    await this.run(async () => {
+      const verified = await this.authService.refreshVerification();
+      if (!verified) {
+        // Se muestra como aviso, igual que los errores, debajo del texto.
+        throw { code: 'app/not-verified' };
+      }
+    });
   }
 
   async savePersonalData() {

@@ -23,6 +23,7 @@
     "label.account.error.invalid-email": "El correo electrónico no es válido.",
     "label.account.error.network-request-failed": "No hay conexión. Revisá tu internet e intentá de nuevo.",
     "label.account.error.not-invited": "Ese correo no está dado de alta en ningún gimnasio. Pedile el alta a tu gimnasio.",
+    "label.account.error.not-verified": "Todavía no verificaste el correo. Abrí el enlace que te enviamos y volvé a tocar \"Ya lo verifiqué\".",
     "label.account.error.too-many-requests": "Demasiados intentos. Probá de nuevo en unos minutos.",
     "label.account.error.weak-password": "La contraseña debe tener al menos 6 caracteres.",
     "label.account.expired.message": "Tu acceso como instructor temporal venció. Pedile a un dueño del gimnasio que lo extienda.",

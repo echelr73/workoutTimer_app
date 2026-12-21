@@ -39,6 +39,11 @@ import {
   ROLES_WITH_FULL_DATA,
 } from '../models/user-profile';
 
+/** Idioma de los correos de Firebase: español si el navegador está en español, si no inglés. */
+export function emailLanguage(browserLanguage: string | undefined): 'es' | 'en' {
+  return browserLanguage?.toLowerCase().startsWith('es') ? 'es' : 'en';
+}
+
 /** Datos que completa el usuario en su primer ingreso. */
 export interface PersonalDataForm {
   firstName: string;
@@ -86,6 +91,8 @@ export class AuthService {
     this.app = initializeApp(environment.firebase);
     // indexedDB funciona tanto en la PWA como en el WebView de Capacitor.
     this.auth = initializeAuth(this.app, { persistence: indexedDBLocalPersistence });
+    // Los correos de Firebase (verificación y recuperar contraseña) salen en el idioma del navegador.
+    this.auth.languageCode = emailLanguage(navigator.language);
     // Caché local: los datos se siguen viendo sin conexión en el gimnasio.
     this.db = initializeFirestore(this.app, { localCache: persistentLocalCache() });
 
@@ -130,16 +137,20 @@ export class AuthService {
     }
   }
 
-  /** Vuelve a consultar si el email ya fue verificado. */
-  async refreshVerification(): Promise<void> {
+  /** Vuelve a consultar si el email ya fue verificado. Devuelve true si lo está. */
+  async refreshVerification(): Promise<boolean> {
     const user = this.auth?.currentUser;
     if (!user) {
-      return;
+      return false;
     }
     await user.reload();
+    if (!user.emailVerified) {
+      return false;
+    }
     // Token nuevo para que las reglas de Firestore vean email_verified = true.
     await user.getIdToken(true);
     this.watch(this.auth.currentUser);
+    return true;
   }
 
   /** Guarda los datos personales del primer ingreso. Después solo los puede editar el dueño. */
