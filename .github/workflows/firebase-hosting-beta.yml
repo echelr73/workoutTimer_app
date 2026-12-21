@@ -1,10 +1,15 @@
 # Despliega master en el sitio de pruebas (beta) de Firebase Hosting.
 # El sitio principal sigue saliendo solo de PWA/Release1.1 (firebase-hosting-merge.yml).
 name: Deploy master to Firebase Hosting beta site
+# Corre cuando termina "Bump version on merge to master", así compila master ya con
+# la versión nueva (el commit de versión lo pushea el bot y no dispara workflows por push).
+# También se puede lanzar a mano desde Actions (workflow_dispatch).
 on:
-  push:
-    branches:
-      - master
+  workflow_run:
+    workflows: ["Bump version on merge to master"]
+    types: [completed]
+    branches: [master]
+  workflow_dispatch:
 concurrency:
   group: firebase-hosting-beta
   cancel-in-progress: true
@@ -13,9 +18,12 @@ env:
   BETA_SITE_ID: training-time-beta
 jobs:
   build_and_deploy_beta:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: master
       - run: npm ci --legacy-peer-deps && npm run build
       # firebase.json no indica sitio (usa el principal); acá se apunta al sitio de pruebas.
       - run: jq --arg site "$BETA_SITE_ID" '.hosting.site = $site' firebase.json > firebase.beta.json && mv firebase.beta.json firebase.json
