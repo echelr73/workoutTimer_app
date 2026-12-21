@@ -44,6 +44,8 @@ export class LoginPage {
   /** Ruta a la que se quería entrar (la pasa el guard). Sin ella, la página se usa como "Mi cuenta". */
   private returnUrl: string | null = null;
   private subscription: Subscription | null = null;
+  /** Si la cuenta ya estaba lista al entrar (null hasta conocer el primer estado). */
+  private wasReady: boolean | null = null;
 
   constructor(
     public authService: AuthService,
@@ -58,10 +60,12 @@ export class LoginPage {
     this.returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
     this.errorKey = null;
     this.password = '';
+    this.wasReady = null;
     this.subscription = this.authService.state$.subscribe(state => this.onState(state));
   }
 
   ionViewWillLeave() {
+    this.password = '';
     this.subscription?.unsubscribe();
     this.subscription = null;
   }
@@ -99,7 +103,8 @@ export class LoginPage {
         this.setMode('login');
       }
     });
-    this.password = '';
+    // La contraseña no se borra acá: el campo vacío se marcaba en rojo mientras cargaba la app.
+    // Se borra al salir de la página.
   }
 
   async resendVerification() {
@@ -137,9 +142,14 @@ export class LoginPage {
 
   private onState(state: AccountState) {
     this.state = state;
-    // Al quedar lista la cuenta de un instructor, temporal o dueño, vuelve a donde quería ir.
-    if (this.returnUrl && hasAnyRole(state, STAFF_ROLES)) {
-      const target = this.returnUrl;
+    const ready = hasAnyRole(state, STAFF_ROLES);
+    // La cuenta quedó lista estando en esta página (inició sesión o completó sus datos).
+    // Si ya estaba lista al entrar, la página se está usando como "Mi cuenta" y no se mueve.
+    const becameReady = this.wasReady === false && ready;
+    this.wasReady = ready;
+    // Instructor, temporal o dueño: vuelve a donde quería ir o, si no, a las estructuras.
+    if (ready && (this.returnUrl || becameReady)) {
+      const target = this.returnUrl ?? '/tabs/tab2';
       this.returnUrl = null;
       this.router.navigateByUrl(target, { replaceUrl: true });
     }

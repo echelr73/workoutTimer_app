@@ -35,3 +35,21 @@
 /* @import "@ionic/angular/css/palettes/dark.always.css"; */
 /* @import "@ionic/angular/css/palettes/dark.class.css"; */
 @import "@ionic/angular/css/palettes/dark.system.css";
+
+/**
+ * Autocompletado del navegador: Chrome pinta un fondo celeste claro en los campos que completa solo
+ * (usuario, contraseña) y no deja cambiarlo con background. Se tapa con una sombra interna del
+ * color del campo (--autofill-background, que cada pantalla puede ajustar) y se mantiene el texto.
+ */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px var(--autofill-background, var(--ion-item-background, var(--ion-background-color, #fff))) inset !important;
+  box-shadow: 0 0 0 1000px var(--autofill-background, var(--ion-item-background, var(--ion-background-color, #fff))) inset !important;
+  -webkit-text-fill-color: var(--autofill-text-color, var(--ion-text-color, #000)) !important;
+  caret-color: var(--autofill-text-color, var(--ion-text-color, #000));
+  // Recorta el fondo del navegador al texto, así no asoma como un borde fino en los costados.
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+}

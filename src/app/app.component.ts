@@ -3,7 +3,6 @@ import { Device } from '@capacitor/device';
 import { Platform } from '@ionic/angular';
 import { TranslateService } from '@ngx-translate/core';
 import { SqlliteManagerService } from './services/sqllite-manager.service';
-import { AlertService } from './services/alert.service';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Router } from '@angular/router';
 
@@ -24,8 +23,7 @@ export class AppComponent {
     private translate: TranslateService,
     private platform: Platform,
     private router: Router,
-    private sqliteService: SqlliteManagerService,
-    private alertServie: AlertService
+    private sqliteService: SqlliteManagerService
   ) {
 
     this.translate.setDefaultLang('es');
@@ -48,12 +46,6 @@ export class AppComponent {
       this.sqliteService.init();
       this.sqliteService.dbReady.subscribe(isReady => {
         this.load = isReady;
-        if (this.load) {
-          this.alertServie.alertMessage(
-            this.translate.instant('Bienvenido'),
-            this.translate.instant('Que tengas buen entrenamiento')
-          );
-        }
       });
       CapacitorApp.addListener('backButton', () => {
         const currentUrl = this.router.url;

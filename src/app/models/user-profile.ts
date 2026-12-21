@@ -52,6 +52,8 @@ export type AccountStatus = 'signedOut' | 'noMember' | 'unverified' | 'inactive'
 
 export interface AccountState {
   status: AccountStatus;
+  /** Id de Firebase Auth del usuario logueado (null sin sesión). */
+  uid: string | null;
   email: string | null;
   member: Member | null;
   data: PersonalData | null;

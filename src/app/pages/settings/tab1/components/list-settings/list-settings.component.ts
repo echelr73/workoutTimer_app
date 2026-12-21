@@ -1,7 +1,8 @@
 import { Component, OnInit } from '@angular/core';
 import { Configuration } from 'src/app/models/configuration';
+import { AlertService } from 'src/app/services/alert.service';
 import { SoundService } from 'src/app/services/sound.service';
-import { SqlliteManagerService } from 'src/app/services/sqllite-manager.service';
+import { UserDataService } from 'src/app/services/user-data.service';
 
 @Component({
   selector: 'app-list-settings',
@@ -15,8 +16,9 @@ export class ListSettingsComponent implements OnInit {
   public showForm: boolean;
 
   constructor(
-    private sqliteService: SqlliteManagerService,
+    private userData: UserDataService,
     private soundService: SoundService,
+    private alertService: AlertService,
   ) {
     this.showForm = false;
     this.configuration = [];
@@ -28,7 +30,7 @@ export class ListSettingsComponent implements OnInit {
 
   loadConfiguration() {
     Promise.all([
-      this.sqliteService.getConfiguration()]).then((data) => {
+      this.alertService.withLoading(this.userData.getConfiguration())]).then((data) => {
         this.configuration = data[0];
       });
   }

@@ -9,6 +9,8 @@ rules_version = '2';
 //                      active (baja con flag, nunca se borra) y expiresAt (solo temporales).
 //                      Las de dueños las crea Martin desde la consola.
 //   users/{uid}        datos personales, cargados una sola vez en el primer ingreso.
+//   users/{uid}/structures/{id}  estructuras de entrenamiento, privadas de cada usuario.
+//   users/{uid}/settings/config  configuración del temporizador (sonidos, volumen, voz).
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -86,6 +88,59 @@ service cloud.firestore {
         && request.resource.data.joinedAt == resource.data.joinedAt;
 
       allow delete: if false;
+    }
+
+    // El propio usuario, con el alta vigente y un rol que usa los temporizadores.
+    function isStaffSelf(uid) {
+      return signedIn() && request.auth.uid == uid
+        && hasActiveMember()
+        && myMember().role in ['owner', 'instructor', 'temporary'];
+    }
+
+    function isSeconds(value) {
+      return value is int && value >= 0 && value <= 86400;
+    }
+
+    function isCount(value) {
+      return value is int && value >= 1 && value <= 99;
+    }
+
+    function validStructure(data) {
+      return data.keys().hasOnly(['name', 'preparationTime', 'trainingTime', 'restTime',
+          'rounds', 'series', 'restBetweenSeries', 'createdAt'])
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 100
+        && isSeconds(data.preparationTime)
+        && isSeconds(data.trainingTime)
+        && isSeconds(data.restTime)
+        && isCount(data.rounds)
+        && isCount(data.series)
+        && isSeconds(data.restBetweenSeries)
+        && data.createdAt is timestamp;
+    }
+
+    match /users/{uid}/structures/{structureId} {
+      allow read, delete: if isStaffSelf(uid);
+      allow create: if isStaffSelf(uid)
+        && validStructure(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+      allow update: if isStaffSelf(uid)
+        && validStructure(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt;
+    }
+
+    match /users/{uid}/settings/{settingId} {
+      allow read: if isStaffSelf(uid);
+      allow write: if isStaffSelf(uid)
+        && settingId == 'config'
+        && request.resource.data.keys().hasOnly(
+          ['beepSounds', 'beepSoundSelected', 'soundVolume', 'voiceNotification', 'duckingEffect'])
+        && request.resource.data.beepSounds is bool
+        && request.resource.data.beepSoundSelected is string
+        && request.resource.data.beepSoundSelected.size() <= 50
+        && request.resource.data.soundVolume is number
+        && request.resource.data.soundVolume >= 0 && request.resource.data.soundVolume <= 10
+        && request.resource.data.voiceNotification is bool
+        && request.resource.data.duckingEffect is bool;
     }
 
     // Todo lo demás queda cerrado hasta que se agregue (alumnos y progreso, etapa 3).

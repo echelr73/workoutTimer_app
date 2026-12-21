@@ -1,10 +1,11 @@
-import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnDestroy, OnInit, Output } from '@angular/core';
+import { filter, Subscription } from 'rxjs';
 import { KeepAwake } from '@capacitor-community/keep-awake';
 import { TranslateService } from '@ngx-translate/core';
 import { Structure } from 'src/app/models/structure';
 import { AlertService } from 'src/app/services/alert.service';
 import { SoundService } from 'src/app/services/sound.service';
-import { SqlliteManagerService } from 'src/app/services/sqllite-manager.service';
+import { UserDataService } from 'src/app/services/user-data.service';
 
 @Component({
   selector: 'app-training-structure',
@@ -12,9 +13,9 @@ import { SqlliteManagerService } from 'src/app/services/sqllite-manager.service'
   styleUrls: ['./training-structure.component.scss'],
   standalone: false,
 })
-export class TrainingStructureComponent implements OnInit {
+export class TrainingStructureComponent implements OnInit, OnDestroy {
 
-  @Input() structureId: number;
+  @Input() structureId: string | null;
   @Output() isRunningTimer = new EventEmitter<boolean>();
   public structureSelected: Structure;
   public totalTime: number;
@@ -37,9 +38,11 @@ export class TrainingStructureComponent implements OnInit {
   public isPaused: boolean;
 
   private intervalId: any;
+  private userSubscription: Subscription;
+  private currentUid: string | null = null;
 
   constructor(
-    private sqliteService: SqlliteManagerService,
+    private userData: UserDataService,
     private translateService: TranslateService,
     private soundService: SoundService,
     private alertService: AlertService
@@ -54,7 +57,21 @@ export class TrainingStructureComponent implements OnInit {
   }
 
   ngOnInit() {
-    this.getTrainingStructure(this.structureId);
+    // Carga la estructura y, si cambia el usuario, frena el temporizador y muestra su primera estructura.
+    this.userSubscription = this.userData.user$.pipe(filter(uid => !!uid)).subscribe(uid => {
+      if (this.currentUid && this.currentUid !== uid) {
+        this.structureId = null;
+        this.resetStructure();
+      } else {
+        this.getTrainingStructure(this.structureId);
+      }
+      this.currentUid = uid;
+    });
+  }
+
+  ngOnDestroy() {
+    this.userSubscription?.unsubscribe();
+    clearInterval(this.intervalId);
   }
 
   resetStructureButton() {
@@ -78,8 +95,8 @@ export class TrainingStructureComponent implements OnInit {
     this.getTrainingStructure(this.structureId);
   }
 
-  getTrainingStructure(id: number) {
-    this.sqliteService.getStructureForId(id).then((data: any) => {
+  getTrainingStructure(id: string | null) {
+    this.alertService.withLoading(this.userData.getStructureForId(id)).then((data: any) => {
       this.structureSelected = data;
       this.calculateTotal();
       this.formatTotalTime(this.totalTime);

@@ -1,9 +1,10 @@
-import { Component, EventEmitter, OnInit, Output } from '@angular/core';
+import { Component, EventEmitter, OnDestroy, OnInit, Output } from '@angular/core';
+import { filter, Subscription } from 'rxjs';
 import { AlertController } from '@ionic/angular';
 import { TranslateService } from '@ngx-translate/core';
 import { Structure } from 'src/app/models/structure';
 import { AlertService } from 'src/app/services/alert.service';
-import { SqlliteManagerService } from 'src/app/services/sqllite-manager.service';
+import { UserDataService } from 'src/app/services/user-data.service';
 
 @Component({
   selector: 'app-list-structures',
@@ -11,16 +12,17 @@ import { SqlliteManagerService } from 'src/app/services/sqllite-manager.service'
   styleUrls: ['./list-structures.component.scss'],
   standalone: false
 })
-export class ListStructuresComponent implements OnInit {
+export class ListStructuresComponent implements OnInit, OnDestroy {
 
   public structures: Structure[];
   public structureSelected: Structure;
   public showForm: boolean;
+  private userSubscription: Subscription;
 
-  @Output() itemSelected = new EventEmitter<number>();
+  @Output() itemSelected = new EventEmitter<string>();
 
   constructor(
-    private sqliteService: SqlliteManagerService,
+    private userData: UserDataService,
     private translateService: TranslateService,
     private alertService: AlertService,
   ) {
@@ -30,7 +32,16 @@ export class ListStructuresComponent implements OnInit {
   }
 
   ngOnInit() {
-    this.getStructures();
+    // Carga las estructuras del usuario y las vuelve a cargar si cambia de usuario.
+    this.userSubscription = this.userData.user$.pipe(filter(uid => !!uid)).subscribe(() => {
+      this.showForm = false;
+      this.structureSelected = null;
+      this.getStructures();
+    });
+  }
+
+  ngOnDestroy() {
+    this.userSubscription?.unsubscribe();
   }
 
   onShowForm() {
@@ -45,7 +56,7 @@ export class ListStructuresComponent implements OnInit {
 
   getStructures() {
     Promise.all([
-    this.sqliteService.getStructures()]).then(data => {
+    this.alertService.withLoading(this.userData.getStructures())]).then(data => {
       this.structures = data[0];
     })
 
@@ -78,7 +89,7 @@ export class ListStructuresComponent implements OnInit {
   }
 
   deleteStructure(item: Structure) {
-    this.sqliteService.deleteStructure(item.Id).then(() => {
+    this.userData.deleteStructure(item.Id).then(() => {
       this.alertService.alertMessage(
         this.translateService.instant('label.success'),
         this.translateService.instant('label.success.message.remove.structure')
@@ -93,7 +104,7 @@ export class ListStructuresComponent implements OnInit {
 
   }
 
-  selectItem(id: number) {
+  selectItem(id: string) {
     this.itemSelected.emit(id);
   }
 

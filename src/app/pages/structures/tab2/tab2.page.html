@@ -1,14 +1,16 @@
 <ion-header [translucent]="true">
   <ion-toolbar>
+    <ion-buttons slot="start" *ngIf="showStructures">
+      <ion-button (click)="viewStructures()">
+        <ion-icon slot="icon-only" name="arrow-back-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
     <ion-title>
       {{'label.structure' | translate}}
     </ion-title>
     <ion-buttons slot="end">
       <ion-button (click)="viewStructures()" *ngIf="!showStructures" [disabled]="isRunningTimer">
         <ion-icon name="swap-vertical-outline"></ion-icon>
-      </ion-button>
-      <ion-button (click)="viewStructures()" *ngIf="showStructures">
-        <ion-icon name="arrow-back-outline"></ion-icon>
       </ion-button>
     </ion-buttons>
   </ion-toolbar>

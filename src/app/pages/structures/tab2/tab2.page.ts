@@ -1,4 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, OnDestroy } from '@angular/core';
+import { Subscription } from 'rxjs';
+import { UserDataService } from 'src/app/services/user-data.service';
 
 @Component({
   selector: 'app-tab2',
@@ -6,19 +8,32 @@ import { Component } from '@angular/core';
   styleUrls: ['tab2.page.scss'],
   standalone: false,
 })
-export class Tab2Page {
+export class Tab2Page implements OnDestroy {
   public showStructures = false;
-  public structureId = 1;
+  /** null = la primera estructura del usuario. */
+  public structureId: string | null = null;
   public isRunningTimer = false;
 
 
-  constructor() {}
+  private userSubscription: Subscription;
+
+  constructor(private userData: UserDataService) {
+    // Al cambiar de usuario se vuelve al temporizador con su primera estructura.
+    this.userSubscription = this.userData.user$.subscribe(() => {
+      this.showStructures = false;
+      this.structureId = null;
+    });
+  }
+
+  ngOnDestroy() {
+    this.userSubscription.unsubscribe();
+  }
 
   viewStructures() {
     this.showStructures = !this.showStructures;
   }
 
-  onItemSelected(id: number) {
+  onItemSelected(id: string) {
     this.showStructures = false;
     this.structureId = id;
   }

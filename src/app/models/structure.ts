@@ -1,5 +1,5 @@
 export class Structure {
-    Id: number;
+    Id: string;
     Name: string;
     PreparationTime: number;
     TrainingTime: number;
