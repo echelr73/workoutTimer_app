@@ -84,7 +84,7 @@ export class AuthService {
 
   constructor(private zone: NgZone) {
     if (!this.enabled) {
-      this.stateSubject.next({ status: 'signedOut', email: null, member: null, data: null });
+      this.stateSubject.next({ status: 'signedOut', uid: null, email: null, member: null, data: null });
       return;
     }
 
@@ -97,6 +97,11 @@ export class AuthService {
     this.db = initializeFirestore(this.app, { localCache: persistentLocalCache() });
 
     onAuthStateChanged(this.auth, user => this.watch(user));
+  }
+
+  /** Base de Firestore compartida con los demás servicios (null si Firebase no está configurado). */
+  get firestore(): Firestore | null {
+    return this.db ?? null;
   }
 
   /** Estado actual ya resuelto (espera a que Firebase restaure la sesión). */
@@ -234,6 +239,7 @@ export class AuthService {
     };
     const state: AccountState = {
       status: accountStatus(input),
+      uid: this.user?.uid ?? null,
       email: this.user?.email ?? null,
       member: input.member,
       data: input.data,

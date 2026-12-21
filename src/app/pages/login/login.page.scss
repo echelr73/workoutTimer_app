@@ -53,6 +53,9 @@
   ion-item {
     --background: var(--card-background);
     --color: var(--text-primary);
+    // Color de los campos que completa el navegador (ver global.scss).
+    --autofill-background: var(--card-background);
+    --autofill-text-color: var(--text-primary);
     --border-color: var(--border-color);
     --highlight-color-focused: var(--button-primary);
     --highlight-color-valid: var(--button-primary);

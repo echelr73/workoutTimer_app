@@ -31,7 +31,7 @@ export class StudentProgressComponent implements OnInit {
   }
 
   getProgressForStudent(id: number) {
-    this.sqliteService.getProgressForStudentId(id).then((data: Progress[]) => {
+    this.alertService.withLoading(this.sqliteService.getProgressForStudentId(id)).then((data: Progress[]) => {
       this.progress = data;
       this.originalProgress = JSON.parse(JSON.stringify(this.progress));
     }).catch(error => {

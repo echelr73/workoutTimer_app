@@ -5,8 +5,6 @@ import { Device } from '@capacitor/device';
 import { Preferences } from '@capacitor/preferences';
 import { AlertController } from '@ionic/angular';
 import { BehaviorSubject } from 'rxjs';
-import { Structure } from '../models/structure';
-import { Configuration } from '../models/configuration';
 import { Student } from '../models/student';
 import { Progress } from '../models/progress';
 
@@ -15,7 +13,6 @@ import { Progress } from '../models/progress';
 })
 export class SqlliteManagerService {
 
-  public configurationSubject: BehaviorSubject<Configuration>;
   public dbReady: BehaviorSubject<boolean>;
   public isWeb: boolean;
   public dbName: string;
@@ -27,7 +24,6 @@ export class SqlliteManagerService {
     private http: HttpClient,
   ) {
     this.dbReady = new BehaviorSubject<boolean>(false);
-    this.configurationSubject = new BehaviorSubject<Configuration>(null);
     this.isWeb = false;
     this.dbName = '';
   }
@@ -95,160 +91,6 @@ export class SqlliteManagerService {
       this.dbName = dbName.value;
     }
     return this.dbName;
-  }
-
-  async getConfiguration() {
-    let sql = 'SELECT * FROM configuration';
-
-    const dbName = await this.getDBName();
-    return CapacitorSQLite.query({
-      database: dbName,
-      statement: sql,
-      values: []
-    }).then((response: capSQLiteValues) => {
-
-      let configurations: Configuration[] = [];
-      for (let index = 0; index < response.values.length; index++) {
-        const row = response.values[index];
-        let configuration = row as Configuration;
-        configurations.push(configuration);
-        this.configurationSubject.next(configuration);
-      }
-
-      return Promise.resolve(configurations);
-    }).catch(error => Promise.reject(error));
-  }
-
-  getConfigurationObservable() {
-    return this.configurationSubject.asObservable();
-  }
-
-  async getStructures() {
-    let sql = 'SELECT * FROM trainingStructure';
-
-    const dbName = await this.getDBName();
-    return CapacitorSQLite.query({
-      database: dbName,
-      statement: sql,
-      values: []
-    }).then((response: capSQLiteValues) => {
-      let structures: Structure[] = [];
-      for (let index = 0; index < response.values.length; index++) {
-        const row = response.values[index];
-        let structure = row as Structure;
-        structures.push(structure);
-      }
-      return Promise.resolve(structures);
-    }).catch(error => Promise.reject(error));
-
-  }
-
-  async createStructure(structure: Structure) {
-    const dbName = await this.getDBName();
-    let sql = 'INSERT INTO trainingStructure (name, preparationTime, trainingTime, restTime, rounds, series, restBetweenSeries) VALUES (?,?,?,?,?,?,?)';
-    let values = [structure.Name, structure.PreparationTime, structure.TrainingTime, structure.RestTime, structure.Rounds, structure.Series, structure.RestBetweenSeries];
-
-    return CapacitorSQLite.executeSet({
-      database: dbName,
-      set: [
-        {
-          statement: sql,
-          values: values
-        }
-      ]
-    }).then((changes: capSQLiteChanges) => {
-      if (this.isWeb) {
-        CapacitorSQLite.saveToStore({
-          database: dbName
-        });
-      }
-      return changes;
-    }).catch(error => Promise.reject(error));
-  }
-
-  async updateStructure(structure: Structure) {
-    const dbName = await this.getDBName();
-    let sql = 'UPDATE trainingStructure SET name=?, preparationTime=?, trainingTime=?, restTime=?, rounds=?, series=?, restBetweenSeries=? WHERE id=?';
-    let values = [structure.Name, structure.PreparationTime, structure.TrainingTime, structure.RestTime, structure.Rounds, structure.Series, structure.RestBetweenSeries, structure.Id];
-
-    return CapacitorSQLite.executeSet({
-      database: dbName,
-      set: [
-        {
-          statement: sql,
-          values: values
-        }
-      ]
-    }).then((changes: capSQLiteChanges) => {
-      if (this.isWeb) {
-        CapacitorSQLite.saveToStore({
-          database: dbName
-        });
-      }
-      return changes;
-    }).catch(error => Promise.reject(error));
-  }
-
-  async deleteStructure(id: number) {
-    const dbName = await this.getDBName();
-    let sql = 'DELETE FROM trainingStructure WHERE id=?';
-    let values = [id];
-
-    return CapacitorSQLite.executeSet({
-      database: dbName,
-      set: [
-        {
-          statement: sql,
-          values: values
-        }
-      ]
-    }).then(() => {
-      if (this.isWeb) {
-        CapacitorSQLite.saveToStore({
-          database: dbName
-        });
-      }
-    }).catch(error => Promise.reject(error));
-  }
-
-  async updateConfiguration(configuration: Configuration) {
-    const dbName = await this.getDBName();
-    let sql = 'UPDATE configuration SET beepSounds=?, beepSoundSelected=?, SoundVolume=?, voiceNotification=?, DuckingEffect=? WHERE id=?';
-    let values = [configuration.BeepSounds, configuration.BeepSoundSelected, configuration.SoundVolume, configuration.VoiceNotification, configuration.DuckingEffect, configuration.Id];
-    return CapacitorSQLite.executeSet({
-      database: dbName,
-      set: [
-        {
-          statement: sql,
-          values: values
-        }
-      ]
-    }).then((changes: capSQLiteChanges) => {
-      if (this.isWeb) {
-        CapacitorSQLite.saveToStore({
-          database: dbName
-        });
-      }
-      this.configurationSubject.next({ ...configuration } as Configuration);
-      return changes;
-    }).catch(error => Promise.reject(error));
-  }
-
-  async getStructureForId(id: number) {
-    const dbName = await this.getDBName();
-    let sql = 'SELECT * FROM trainingStructure WHERE id=?';
-    let values = id;
-
-    return CapacitorSQLite.query({
-      database: dbName,
-      statement: sql,
-      values: [values]
-    }).then((response: capSQLiteValues) => {
-      let structure: Structure = new Structure();
-      structure = response.values[0] as Structure;
-      return Promise.resolve(structure);
-    }).catch(error => Promise.reject(error));
-
   }
 
   async getStudents() {

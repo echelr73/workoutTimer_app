@@ -3,7 +3,7 @@ import { NgForm } from '@angular/forms';
 import { TranslateService } from '@ngx-translate/core';
 import { Structure } from 'src/app/models/structure';
 import { AlertService } from 'src/app/services/alert.service';
-import { SqlliteManagerService } from 'src/app/services/sqllite-manager.service';
+import { UserDataService } from 'src/app/services/user-data.service';
 
 @Component({
   selector: 'app-form-structures',
@@ -35,7 +35,7 @@ export class FormStructuresComponent implements OnInit {
   public selectedSeconds: number = 0;
 
   constructor(
-    private sqliteService: SqlliteManagerService,
+    private userData: UserDataService,
     private translateService: TranslateService,
     private alertService: AlertService,
   ) {
@@ -88,7 +88,7 @@ export class FormStructuresComponent implements OnInit {
       return;
     }
     this.getTotalSeconds();
-    this.sqliteService.createStructure(this.structure).then(() => {
+    this.userData.createStructure(this.structure).then(() => {
       this.alertService.alertMessage(
         this.translateService.instant('label.success'),
         this.translateService.instant('label.success.message.add.structure')
@@ -118,7 +118,7 @@ export class FormStructuresComponent implements OnInit {
       return;
     }
     this.getTotalSeconds();
-    this.sqliteService.updateStructure(this.structure).then(() => {
+    this.userData.updateStructure(this.structure).then(() => {
       this.alertService.alertMessage(
         this.translateService.instant('label.success'),
         this.translateService.instant('label.success.message.edit.structure')

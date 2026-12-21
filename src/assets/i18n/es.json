@@ -59,6 +59,7 @@
     "label.class.date.start": "Fecha inicio",
     "label.close": "Cerrar",
     "label.confirm": "Confirmar",
+    "label.loading": "Cargando...",
     "label.confirm.message.configuration": "¿Estas seguro de que quieres actualizar la configuración?",
     "label.confirm.message.reset": "¿Estas seguro de que quieres resetear el contador?",
     "label.confirm.message.structure": "¿Estas seguro de que quieres borrar la estructura de entrenamiento?",

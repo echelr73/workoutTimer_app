@@ -36,7 +36,7 @@ export class StudentsListComponent implements OnInit {
 
   getStudents() {
     Promise.all([
-      this.sqliteService.getStudents()]).then(data => {
+      this.alertService.withLoading(this.sqliteService.getStudents())]).then(data => {
         this.students = data[0];
       })
 

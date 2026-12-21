@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { SqlliteManagerService } from './sqllite-manager.service';
+import { UserDataService } from './user-data.service';
 import { BehaviorSubject } from 'rxjs';
 import { Configuration } from '../models/configuration';
 import { Device } from '@capacitor/device';
@@ -28,10 +28,10 @@ export class SoundService {
   private voiceMap: { [key: string]: string } = {};
   private language: string = 'en';
 
-  constructor(private sqliteManager: SqlliteManagerService) {
+  constructor(private userData: UserDataService) {
     this.soundConfig = new Configuration();
     this.initializeVoiceMap();
-    this.loadConfiguration();
+    // La configuración del usuario llega al iniciar sesión (UserDataService la carga).
     this.listenToConfigurationChanges();
   }
 
@@ -50,20 +50,8 @@ export class SoundService {
     };
   }
 
-  private async loadConfiguration() {
-    try {
-      const configurations = await this.sqliteManager.getConfiguration();
-      if (configurations.length > 0) {
-        const config = configurations[0];
-        this.soundConfig = config;
-      }
-    } catch (error) {
-      console.error('Error loading sound configuration:', error);
-    }
-  }
-
   private listenToConfigurationChanges() {
-    this.sqliteManager.getConfigurationObservable().subscribe((config) => {
+    this.userData.getConfigurationObservable().subscribe((config) => {
       if (config) {
         this.soundConfig = config;
       }

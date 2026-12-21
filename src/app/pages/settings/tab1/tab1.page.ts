@@ -1,7 +1,8 @@
-import { Component, ViewChild } from '@angular/core';
+import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { filter, Subscription } from 'rxjs';
 import { TranslateService } from '@ngx-translate/core';
 import { AlertService } from 'src/app/services/alert.service';
-import { SqlliteManagerService } from 'src/app/services/sqllite-manager.service';
+import { UserDataService } from 'src/app/services/user-data.service';
 import { ListSettingsComponent } from './components/list-settings/list-settings.component';
 import { IonRouterOutlet, ModalController, NavController } from '@ionic/angular';
 import { AboutModalComponent } from 'src/app/shared/about-modal/about-modal.component';
@@ -14,17 +15,18 @@ import { AuthService } from 'src/app/services/auth.service';
   styleUrls: ['tab1.page.scss'],
   standalone: false,
 })
-export class Tab1Page {
+export class Tab1Page implements OnInit, OnDestroy {
 
   @ViewChild(ListSettingsComponent) listSettings!: ListSettingsComponent;
 
   private initialConfiguration: Configuration;
   public hasUnsavedChanges: boolean = false;
   public readonly account$ = this.authService.state$;
+  private userSubscription: Subscription;
 
 
   constructor(
-    private sqliteService: SqlliteManagerService,
+    private userData: UserDataService,
     private translateService: TranslateService,
     private alertService: AlertService,
     private navController: NavController,
@@ -32,8 +34,21 @@ export class Tab1Page {
     private authService: AuthService,
   ) { }
 
+  ngOnInit() {
+    // Ionic deja esta pestaña abierta en memoria: al cambiar de usuario se recarga su configuración.
+    this.userSubscription = this.userData.user$.pipe(filter(uid => !!uid)).subscribe(() => {
+      this.hasUnsavedChanges = false;
+      this.listSettings?.loadConfiguration();
+      this.loadConfiguration();
+    });
+  }
+
+  ngOnDestroy() {
+    this.userSubscription?.unsubscribe();
+  }
+
   loadConfiguration() {
-    this.sqliteService.getConfiguration().then(config => {
+    this.userData.getConfiguration().then(config => {
       this.initialConfiguration = this.normalizeConfig(config[0]);
     });
   }
@@ -78,7 +93,7 @@ export class Tab1Page {
   }
 
   updateConfiguration() {
-    this.sqliteService.updateConfiguration(this.listSettings.getConfiguration()).then((data) => {
+    this.userData.updateConfiguration(this.listSettings.getConfiguration()).then((data) => {
       this.alertService.alertMessage(
         this.translateService.instant('label.success'),
         this.translateService.instant('label.success.message.edit.configuration')
